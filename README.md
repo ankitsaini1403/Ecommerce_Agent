@@ -1,185 +1,462 @@
-<<<<<<< HEAD
-# 🛍 ShopMind — Multi-Agent E-Commerce Assistant
+# 🛍️ ShopMind — Multi-Agent AI E-Commerce Shopping Assistant
 
-An agentic e-commerce shopping assistant built with **LangGraph** (multi-agent
-orchestration), **FastAPI** (JWT-secured backend), **SQLite** (persistence),
-and a **React + Vite** dashboard/chat frontend. Runs entirely on your local
-machine — no Docker, no external services required.
+> An intelligent **AI-powered shopping assistant** built using **LangGraph**, **FastAPI**, **React**, and **SQLite**. ShopMind uses a **multi-agent architecture** where specialized AI agents collaborate to understand user queries, search products, recommend items, perform shopping actions, and generate natural responses.
 
+---
 
-## Architecture
+## 📌 Overview
+
+ShopMind is a full-stack AI application that combines modern web development with agentic AI. Instead of relying on a single LLM, multiple specialized agents work together to complete shopping-related tasks such as:
+
+- 🔍 Product Search
+- 💡 Personalized Recommendations
+- ⚖️ Product Comparison
+- 🛒 Cart Management
+- 📦 Checkout
+- 📜 Order Tracking
+- 💬 Natural Language Conversation
+
+Every agent execution is recorded and displayed to the user through an **Agent Trace Viewer**, making the reasoning process transparent.
+
+---
+
+# ✨ Features
+
+### 🤖 Multi-Agent Architecture
+
+- Planner Agent
+- Research Agent
+- Recommendation Agent
+- Action Agent
+- Response Agent
+
+---
+
+### 🛍️ Smart Shopping
+
+- Search products
+- Recommend products
+- Compare products
+- Add products to cart
+- Checkout
+- Track orders
+
+---
+
+### 👤 Authentication
+
+- User Registration
+- Secure Login
+- JWT Authentication
+- Protected APIs
+
+---
+
+### 💬 AI Chat
+
+Natural language shopping assistant powered by:
+
+- LangGraph
+- Optional Groq LLM
+- Rule-based fallback (offline mode)
+
+---
+
+### 📊 Dashboard
+
+- Featured Products
+- User Statistics
+- Shopping Overview
+
+---
+
+### 🗂 Conversation History
+
+- Stores every conversation
+- Persistent chat history
+- View previous interactions
+
+---
+
+### 🔎 Agent Trace
+
+View every AI decision step:
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                      React + Vite Frontend                   │
-│   Login/Register · Dashboard · Chat (agent trace) · History  │
-│   Cart · Orders                                               │
-└───────────────────────────┬───────────────────────────────────┘
-                             │ REST + JWT Bearer token
-┌───────────────────────────▼───────────────────────────────────┐
-│                       FastAPI Backend                         │
-│  /api/auth   /api/chat   /api/products   /api/cart /api/orders│
-│                                                                 │
-│           ┌─────────────────────────────────────┐             │
-│           │        LangGraph Agent Graph         │             │
-│           │                                       │             │
-│           │   Planner ──► Researcher ──► Recommender           │
-│           │      │             │                │  │           │
-│           │      └──► Action ──┴────────────► Responder        │
-│           └─────────────────────────────────────┘             │
-│                                                                 │
-│                    SQLite (ecommerce_agent.db)                 │
-│     users · products · conversations · messages                │
-│     cart_items · orders · order_items                          │
-└─────────────────────────────────────────────────────────────────┘
+Planner
+    ↓
+Researcher
+    ↓
+Recommender
+    ↓
+Action
+    ↓
+Responder
 ```
 
-## Agents
+---
 
-| Agent | Responsibility |
-|---|---|
-| **Planner** | Parses the user's message into an intent (`search`, `recommend`, `compare`, `add_to_cart`, `checkout`, `order_status`, `chit_chat`), extracts keywords/category/price filters. |
-| **Researcher** | Queries the SQLite product catalog using the planner's filters. |
-| **Recommender** | Ranks candidate products by rating, stock, and the user's past purchase history (personalization). |
-| **Action** | Executes real side effects: add to cart, checkout (creates an order), order status lookup — all persisted to SQLite. |
-| **Responder** | Synthesizes the final natural-language reply from all upstream agent outputs. |
+### 💾 Database
 
-Each agent's output is logged into a `trace`, which the frontend displays
-per-message ("show agent trace") for full transparency into the multi-agent
-decision process. The **Action** node is the only agent authorized to mutate
-state (cart/orders) — a clean separation between reasoning and effects.
+Persistent storage using SQLite:
 
-**LLM usage is optional.** If you set `GROQ_API_KEY` in `backend/.env`
-(free key at [console.groq.com/keys](https://console.groq.com/keys)), the
-Planner and Responder use a Groq-hosted model (default
-`llama-3.3-70b-versatile`) for smarter intent parsing and more natural
-replies. Without a key, everything runs on fast, deterministic rule-based
-logic — the whole system works fully offline out of the box.
+- Users
+- Products
+- Conversations
+- Messages
+- Cart
+- Orders
+- Order Items
 
-## Tech Stack
+---
 
-- **Backend:** Python 3.11, FastAPI, LangGraph, SQLAlchemy, SQLite, python-jose (JWT), passlib (bcrypt)
-- **LLM (optional):** Groq via `langchain-groq`
-- **Frontend:** React 19, Vite, React Router, react-markdown
+# 🏗️ Architecture
 
-## Prerequisites
+```
+                        React + Vite Frontend
+ ┌──────────────────────────────────────────────────────────────┐
+ │ Login │ Dashboard │ Chat │ History │ Cart │ Orders           │
+ └──────────────────────────────┬───────────────────────────────┘
+                                │
+                           REST API + JWT
+                                │
+ ┌──────────────────────────────▼───────────────────────────────┐
+ │                      FastAPI Backend                         │
+ │                                                              │
+ │ /auth  /chat  /products  /cart  /orders                      │
+ │                                                              │
+ │                LangGraph Multi-Agent Workflow                │
+ │                                                              │
+ │ Planner → Researcher → Recommender → Action → Responder      │
+ │                                                              │
+ └──────────────────────────────┬───────────────────────────────┘
+                                │
+                           SQLite Database
+```
 
-- Python **3.11** (recommended; 3.10+/3.12 also work)
-- Node.js 18+ and npm
-- No Docker, no external services required
+---
 
-## Backend Setup
+# 🤖 Agent Workflow
+
+## 🧠 Planner Agent
+
+Responsible for:
+
+- Intent Detection
+- Keyword Extraction
+- Budget Detection
+- Category Identification
+
+Example:
+
+```
+User:
+Recommend a laptop under $1000
+```
+
+↓
+
+```
+Intent:
+recommend
+
+Category:
+Laptop
+
+Budget:
+1000
+```
+
+---
+
+## 🔍 Research Agent
+
+Responsible for:
+
+- Product Search
+- Database Queries
+- Filter Products
+
+---
+
+## ⭐ Recommendation Agent
+
+Ranks products based on:
+
+- Rating
+- Stock
+- Purchase History
+- User Preferences
+
+---
+
+## ⚡ Action Agent
+
+Performs real operations:
+
+- Add to Cart
+- Checkout
+- Order Status
+- Save to Database
+
+---
+
+## 💬 Response Agent
+
+Generates the final response shown to the user.
+
+---
+
+# 🛠 Tech Stack
+
+## Frontend
+
+- React
+- Vite
+- React Router
+- Context API
+- CSS
+
+## Backend
+
+- FastAPI
+- LangGraph
+- SQLAlchemy
+- Pydantic
+- JWT Authentication
+
+## AI
+
+- LangGraph
+- LangChain
+- Groq (Optional)
+- Rule-Based Fallback
+
+## Database
+
+- SQLite
+
+---
+
+# 📂 Project Structure
+
+```
+ShopMind/
+│
+├── backend/
+│   ├── app/
+│   │   ├── agents/
+│   │   ├── routers/
+│   │   ├── models.py
+│   │   ├── schemas.py
+│   │   ├── auth.py
+│   │   ├── config.py
+│   │   ├── database.py
+│   │   └── main.py
+│   │
+│   ├── seed_data.py
+│   ├── requirements.txt
+│   └── .env.example
+│
+├── frontend/
+│   ├── src/
+│   │   ├── components/
+│   │   ├── context/
+│   │   ├── pages/
+│   │   └── api.js
+│   │
+│   └── package.json
+│
+└── README.md
+```
+
+---
+
+# 🚀 Getting Started
+
+## 1️⃣ Clone Repository
+
+```bash
+git clone https://github.com/yourusername/shopmind.git
+
+cd shopmind
+```
+
+---
+
+## 2️⃣ Backend Setup
 
 ```bash
 cd backend
-python3.11 -m venv venv
-source venv/bin/activate        # Windows: venv\Scripts\activate
-pip install -r requirements.txt
 
-cp .env.example .env            # edit JWT_SECRET_KEY; GROQ_API_KEY optional
-
-python seed_data.py             # creates ecommerce_agent.db and seeds 20 products
-uvicorn app.main:app --reload --port 8000
+python -m venv venv
 ```
 
-Backend runs at **http://localhost:8000**. Interactive API docs: `/docs`.
+### Windows
 
-## Frontend Setup
+```bash
+venv\Scripts\activate
+```
+
+### Linux / macOS
+
+```bash
+source venv/bin/activate
+```
+
+Install dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+Copy environment variables
+
+```bash
+cp .env.example .env
+```
+
+Seed sample products
+
+```bash
+python seed_data.py
+```
+
+Run server
+
+```bash
+uvicorn app.main:app --reload
+```
+
+Backend
+
+```
+http://localhost:8000
+```
+
+Swagger
+
+```
+http://localhost:8000/docs
+```
+
+---
+
+## 3️⃣ Frontend Setup
 
 ```bash
 cd frontend
+
 npm install
+
 npm run dev
 ```
 
-Frontend runs at **http://localhost:5173** and calls the backend at
-`http://localhost:8000` (see `src/api.js`).
-
-## Using It
-
-1. Open http://localhost:5173, register a new account (JWT issued & stored).
-2. Go to **Chat** and try:
-   - "recommend me a laptop under 1000"
-   - "show me headphones"
-   - "compare smartwatches"
-   - "add nova phone x12 to my cart"
-   - "checkout"
-   - "what's my order status?"
-3. Check **Cart** / **Orders** to see the Action agent's real writes to SQLite.
-4. Check **History** to see all saved conversations — everything persists
-   across restarts since it's all in `backend/ecommerce_agent.db`.
-5. Click "show agent trace" under any assistant reply to see exactly what
-   the Planner → Researcher → Recommender/Action → Responder pipeline did.
-
-## Project Structure
+Frontend
 
 ```
-ecommerce-agent/
-├── backend/
-│   ├── app/
-│   │   ├── main.py              FastAPI app, CORS, router registration
-│   │   ├── config.py            Settings (JWT secret, DB url, LLM key)
-│   │   ├── database.py          SQLAlchemy engine/session
-│   │   ├── models.py            User, Product, Conversation, Message,
-│   │   │                        CartItem, Order, OrderItem
-│   │   ├── schemas.py           Pydantic request/response models
-│   │   ├── auth.py              JWT create/verify, password hashing
-│   │   ├── agents/
-│   │   │   ├── state.py         Shared LangGraph AgentState TypedDict
-│   │   │   ├── llm.py           Optional Groq wrapper w/ graceful fallback
-│   │   │   ├── planner.py       Planner agent
-│   │   │   ├── researcher.py    Researcher agent
-│   │   │   ├── recommender.py   Recommendation agent
-│   │   │   ├── action.py        Action agent (cart/checkout/orders)
-│   │   │   ├── responder.py     Final response synthesis
-│   │   │   └── graph.py         LangGraph StateGraph wiring
-│   │   └── routers/
-│   │       ├── auth.py          /api/auth/register, /login, /me
-│   │       ├── chat.py          /api/chat, conversation history CRUD
-│   │       └── products.py      /api/products, /api/cart, /api/orders
-│   ├── seed_data.py             Seeds 20 sample products
-│   ├── requirements.txt
-│   └── .env.example
-└── frontend/
-    ├── src/
-    │   ├── api.js                Fetch wrapper + JWT header injection
-    │   ├── context/AuthContext.jsx
-    │   ├── components/Layout.jsx Sidebar nav + conversation history
-    │   └── pages/
-    │       ├── Login.jsx / Register.jsx
-    │       ├── Dashboard.jsx     Stats + featured products
-    │       ├── Chat.jsx          Multi-agent chat UI w/ trace viewer
-    │       ├── History.jsx       Full conversation history
-    │       ├── Cart.jsx
-    │       └── Orders.jsx
-    └── package.json
+http://localhost:5173
 ```
 
-## Notes & Extending
+---
 
-- **Security**: change `JWT_SECRET_KEY` in `.env` before any real use; tokens
-  expire after 60 minutes by default (`ACCESS_TOKEN_EXPIRE_MINUTES`).
-- **Database**: SQLite file lives at `backend/ecommerce_agent.db`. Delete it
-  and re-run `seed_data.py` to reset everything.
-- **Adding agents**: add a new node function in `app/agents/`, then wire it
-  into `app/agents/graph.py`'s `StateGraph` with the appropriate conditional
-  edges.
-- **Swapping the LLM**: `app/agents/llm.py` is the only place that talks to
-  Groq — swap in another provider there without touching agent logic.
+# 🔐 Environment Variables
 
-### Before pushing to git
+```
+JWT_SECRET_KEY=your_secret_key
 
-Make sure your `.gitignore` excludes local/secret artifacts:
+ACCESS_TOKEN_EXPIRE_MINUTES=60
 
-```gitignore
-# backend
-backend/venv/
-backend/__pycache__/
-backend/**/__pycache__/
-backend/*.db
-backend/.env
+GROQ_API_KEY=your_groq_api_key
+```
 
-# frontend
-frontend/node_modules/
-frontend/dist/
+> **Note:** If `GROQ_API_KEY` is not provided, ShopMind automatically switches to a fast rule-based offline mode.
 
+---
+
+# 💬 Example Queries
+
+```
+Recommend me a laptop under $1000
+
+Show me gaming headphones
+
+Compare smartwatches
+
+Add Nova Phone X12 to my cart
+
+Checkout
+
+What's my order status?
+
+Show my cart
+
+Recommend wireless earbuds
+```
+
+---
+
+# 📸 Screenshots
+
+Add screenshots here after uploading your project.
+
+```
+📷 Login
+
+📷 Dashboard
+
+📷 Chat
+
+📷 Agent Trace
+
+📷 Cart
+
+📷 Orders
+```
+
+---
+
+# 🔮 Future Improvements
+
+- ✅ RAG Integration
+- ✅ Vector Database
+- ✅ Product Embeddings
+- ✅ Semantic Search
+- ✅ PostgreSQL
+- ✅ Docker
+- ✅ Redis Cache
+- ✅ Payment Gateway
+- ✅ Admin Dashboard
+- ✅ Recommendation Engine
+- ✅ Wishlist
+- ✅ Product Reviews
+- ✅ Email Notifications
+- ✅ CI/CD Pipeline
+
+---
+
+# 📚 Learning Outcomes
+
+This project demonstrates:
+
+- Multi-Agent AI Systems
+- LangGraph Workflows
+- FastAPI Backend Development
+- React Frontend Development
+- JWT Authentication
+- SQLAlchemy ORM
+- REST API Design
+- Database Modeling
+- State Management
+- AI-powered Shopping Assistants
+
+---
+
+# 👨‍💻 Author
+
+**Ankit Saini**
+
+
+If you found this project helpful, please consider giving it a ⭐ on GitHub.
+
+It helps others discover the project and motivates future improvements.
