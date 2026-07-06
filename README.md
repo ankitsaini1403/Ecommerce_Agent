@@ -1,4 +1,4 @@
-<<<<<<< HEAD
+
 # 🛍 ShopMind — Multi-Agent E-Commerce Assistant
 
 An agentic e-commerce shopping assistant built with **LangGraph** (multi-agent
